@@ -45,3 +45,51 @@ def test_score_thread_prefers_path_and_branch():
         preview="home-ui",
     )
     assert score_thread(thread, snap) >= 6.0
+
+
+from codex_task_board.board import group_worktrees
+
+
+def _wt(**kwargs):
+    base = dict(
+        path="/tmp/x",
+        repo="repo",
+        repo_root="/tmp/repo",
+        branch="feat/home-ui",
+        detached=False,
+        dirty=False,
+        dirty_count=0,
+        ahead=0,
+        behind=0,
+        upstream=None,
+        last_commit_hash="abc",
+        last_commit_subject="wip",
+        last_commit_time="2026-08-13T00:00:00+08:00",
+        last_commit_author="dev",
+        is_main_worktree=False,
+        feature_guess="home-ui",
+        inferred_status="active",
+    )
+    base.update(kwargs)
+    return WorktreeSnapshot(**base)
+
+
+def test_group_worktrees_by_feature():
+    groups = group_worktrees(
+        [
+            _wt(path="/tmp/a", repo="ai-video-api", branch="feat/home-ui"),
+            _wt(path="/tmp/b", repo="sea-craft-next", branch="home-ui"),
+            _wt(
+                path="/tmp/c",
+                repo="sea-craft-next-cn",
+                branch="credit-membership-ui",
+                feature_guess="credit-membership-ui",
+                inferred_status="review",
+            ),
+        ]
+    )
+    assert len(groups) == 2
+    home = next(g for g in groups if g.feature_key == "home-ui")
+    assert home.worktree_count == 2
+    assert set(home.repos) == {"ai-video-api", "sea-craft-next"}
+    assert home.status == "active"

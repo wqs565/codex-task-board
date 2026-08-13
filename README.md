@@ -116,6 +116,19 @@ Agents can query the same CLI/skill for fast answers.
 
 ---
 
+## Core view
+
+Task-first, not flat worktrees:
+
+```text
+home-ui
+  - ai-video-api        feat/home-ui     active
+  - ai-video-manager    feat/home-ui     active
+  - sea-craft-next      home-ui          active
+```
+
+Each task shows: related projects, branches, status, and dirty work.
+
 ## Quick start
 
 ### 1) Install

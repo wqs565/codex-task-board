@@ -116,6 +116,19 @@ AI 可以通过 CLI / skill 快速查询和更新状态。
 
 ---
 
+## 现在的核心视图
+
+按 **任务** 聚合，而不是平铺 worktree：
+
+```text
+home-ui
+  - ai-video-api        feat/home-ui     active
+  - ai-video-manager    feat/home-ui     active
+  - sea-craft-next      home-ui          active
+```
+
+一条任务里能看到：涉及哪些项目、什么分支、什么状态、有没有脏文件。
+
 ## 快速开始
 
 ### 1) 安装

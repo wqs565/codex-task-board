@@ -11,43 +11,43 @@
     <header class="header">
       <div>
         <h1>Codex Task Board</h1>
-        <p class="subtitle">Local multi-worktree / multi-branch / multi-agent visibility</p>
+        <p class="subtitle">One task · multiple repos/branches · clear status</p>
+        <p class="muted" id="generatedAt"></p>
       </div>
       <div class="header-actions">
+        <label class="check"><input type="checkbox" id="autoRefresh" checked /> Auto refresh</label>
         <button id="refreshBtn" class="btn">Refresh</button>
-        <span id="generatedAt" class="muted"></span>
       </div>
     </header>
 
-    <section class="summary" id="summary"></section>
+    <section id="summary" class="summary"></section>
+    <section id="warnings" class="warnings"></section>
 
     <section class="filters">
-      <input id="search" type="search" placeholder="Search repo / branch / path / task..." />
+      <input id="search" type="search" placeholder="Search task / repo / branch / path" />
       <select id="statusFilter">
         <option value="">All statuses</option>
-        <option value="active">active</option>
-        <option value="blocked">blocked</option>
-        <option value="review">review</option>
-        <option value="done">done</option>
-        <option value="stale">stale</option>
-        <option value="unknown">unknown</option>
+        <option>active</option>
+        <option>blocked</option>
+        <option>review</option>
+        <option>done</option>
+        <option>stale</option>
+        <option>unknown</option>
       </select>
       <select id="repoFilter">
         <option value="">All repos</option>
       </select>
-      <label class="check">
-        <input id="dirtyOnly" type="checkbox" />
-        Dirty only
-      </label>
+      <label class="check"><input type="checkbox" id="dirtyOnly" /> Dirty only</label>
+      <label class="check"><input type="checkbox" id="multiOnly" /> Multi-repo tasks</label>
     </section>
 
-    <section id="warnings" class="warnings"></section>
     <section id="cards" class="cards"></section>
   </div>
 
   <dialog id="editDialog">
     <form method="dialog" id="editForm" class="dialog-form">
-      <h2>Edit Task</h2>
+      <h2>Edit task metadata</h2>
+      <p class="muted">This registers the selected worktree into local task metadata.</p>
       <input type="hidden" id="editPath" />
       <label>Task ID <input id="editId" required /></label>
       <label>Title <input id="editTitle" required /></label>

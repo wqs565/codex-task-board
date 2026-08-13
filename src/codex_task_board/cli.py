@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import __version__
-from .board import build_board, find_worktree, find_worktree_matches
+from .board import build_board, find_task_group, find_worktree, find_worktree_matches
 from .config import DEFAULT_CONFIG_PATH, load_config, write_example_config
 from .models import VALID_STATUSES
 from .registry import TaskRegistry, slugify
@@ -22,42 +22,75 @@ def _short(value: Optional[str], limit: int = 120) -> str:
     return text[: limit - 3] + "..."
 
 
-def _print_table(board, *, status: Optional[str] = None, repo: Optional[str] = None) -> None:
-    rows = board.worktrees
-    if status:
-        rows = [w for w in rows if w.inferred_status == status]
-    if repo:
-        rows = [w for w in rows if w.repo == repo or repo.lower() in w.repo.lower()]
+def _print_table(board, *, status: Optional[str] = None, repo: Optional[str] = None, flat: bool = False) -> None:
+    if flat:
+        rows = board.worktrees
+        if status:
+            rows = [w for w in rows if w.inferred_status == status]
+        if repo:
+            rows = [w for w in rows if w.repo == repo or repo.lower() in w.repo.lower()]
 
-    if not rows:
-        print("No worktrees matched.")
-        return
+        if not rows:
+            print("No worktrees matched.")
+            return
 
-    print(
-        f"{'STATUS':<9} {'REPO':<24} {'BRANCH':<28} {'DIRTY':<7} {'A/B':<7} {'PATH'}"
-    )
-    print("-" * 120)
-    for item in rows:
-        ahead = item.ahead if item.ahead is not None else "-"
-        behind = item.behind if item.behind is not None else "-"
-        ab = f"{ahead}/{behind}"
-        dirty = str(item.dirty_count) if item.dirty else "-"
-        branch = item.branch + ("*" if item.detached else "")
         print(
-            f"{item.inferred_status:<9} {item.repo[:24]:<24} {branch[:28]:<28} {dirty:<7} {ab:<7} {item.path}"
+            f"{'STATUS':<9} {'REPO':<24} {'BRANCH':<28} {'DIRTY':<7} {'A/B':<7} {'PATH'}"
         )
+        print("-" * 120)
+        for item in rows:
+            ahead = item.ahead if item.ahead is not None else "-"
+            behind = item.behind if item.behind is not None else "-"
+            ab = f"{ahead}/{behind}"
+            dirty = str(item.dirty_count) if item.dirty else "-"
+            branch = item.branch + ("*" if item.detached else "")
+            print(
+                f"{item.inferred_status:<9} {item.repo[:24]:<24} {branch[:28]:<28} {dirty:<7} {ab:<7} {item.path}"
+            )
+    else:
+        groups = board.tasks
+        if status:
+            groups = [g for g in groups if g.status == status]
+        if repo:
+            groups = [g for g in groups if any(repo == r or repo.lower() in r.lower() for r in g.repos)]
+
+        if not groups:
+            print("No tasks matched.")
+            return
+
+        print(f"{'STATUS':<9} {'TASK':<28} {'REPOS':<6} {'DIRTY':<7} BRANCHES / PROJECTS")
+        print("-" * 120)
+        for group in groups:
+            branch_preview = ", ".join(group.branches[:3])
+            if len(group.branches) > 3:
+                branch_preview += f" +{len(group.branches) - 3}"
+            print(
+                f"{group.status:<9} {group.title[:28]:<28} {group.worktree_count:<6} {group.dirty_count:<7} {branch_preview}"
+            )
+            for item in group.worktrees:
+                ahead = item.ahead if item.ahead is not None else "-"
+                behind = item.behind if item.behind is not None else "-"
+                dirty = str(item.dirty_count) if item.dirty else "-"
+                branch = item.branch + ("*" if item.detached else "")
+                print(
+                    f"          - {item.repo[:20]:<20} {branch[:24]:<24} dirty={dirty:<4} a/b={ahead}/{behind}  {Path(item.path).name}"
+                )
+            if group.thread_matches:
+                top = group.thread_matches[0]
+                print(f"          thread: {top.id[:12]}  {_short(top.title, 80)}")
 
     summary = board.to_dict()["summary"]
     print("-" * 120)
     print(
         "summary:",
-        f"total={summary['total']}",
+        f"tasks={summary.get('tasks', len(board.tasks))}",
+        f"worktrees={summary['total']}",
         f"dirty={summary['dirty']}",
-        f"active={summary['active']}",
-        f"review={summary['review']}",
-        f"blocked={summary['blocked']}",
-        f"done={summary['done']}",
-        f"stale={summary['stale']}",
+        f"active={summary.get('task_active', summary['active'])}",
+        f"review={summary.get('task_review', summary['review'])}",
+        f"blocked={summary.get('task_blocked', summary['blocked'])}",
+        f"done={summary.get('task_done', summary['done'])}",
+        f"stale={summary.get('task_stale', summary['stale'])}",
         f"threads={'on' if board.codex_enabled else 'off'}",
     )
     if board.warnings:
@@ -71,6 +104,7 @@ def _print_show(item) -> None:
     print(f"repo:        {item.repo}")
     print(f"repo_root:   {item.repo_root}")
     print(f"branch:      {item.branch}{' (detached)' if item.detached else ''}")
+    print(f"feature:     {item.feature_guess or '-'}")
     print(f"status:      {item.inferred_status}")
     print(f"dirty:       {item.dirty} ({item.dirty_count} files)")
     print(f"upstream:    {item.upstream or '-'}")
@@ -92,29 +126,101 @@ def _print_show(item) -> None:
             print(f"  - {match.id}  score={match.score}  {_short(match.title, 100)}")
 
 
+def _print_task_group(group) -> None:
+    print(f"task:        {group.title}")
+    print(f"id:          {group.id}")
+    print(f"status:      {group.status}")
+    print(f"feature:     {group.feature_key}")
+    print(f"repos:       {', '.join(group.repos) if group.repos else '-'}")
+    print(f"branches:    {', '.join(group.branches) if group.branches else '-'}")
+    print(f"worktrees:   {group.worktree_count}")
+    print(f"dirty files: {group.dirty_count}")
+    if group.notes:
+        print(f"notes:       {_short(group.notes, 200)}")
+    print("projects:")
+    for item in group.worktrees:
+        ahead = item.ahead if item.ahead is not None else "-"
+        behind = item.behind if item.behind is not None else "-"
+        dirty = item.dirty_count if item.dirty else 0
+        print(
+            f"  - [{item.inferred_status}] {item.repo} | {item.branch}"
+            f"{' *' if item.detached else ''} | dirty={dirty} | a/b={ahead}/{behind}"
+        )
+        print(f"    path: {item.path}")
+        if item.last_commit_subject:
+            print(f"    last: {_short(item.last_commit_subject, 100)}")
+    if group.thread_matches:
+        print("thread matches:")
+        for match in group.thread_matches:
+            print(f"  - {match.id}  score={match.score}  {_short(match.title, 100)}")
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     config, _ = load_config(args.config)
     board = build_board(config)
     if args.json:
         print(json.dumps(board.to_dict(), ensure_ascii=False, indent=2))
         return 0
-    _print_table(board, status=args.status, repo=args.repo)
+    _print_table(board, status=args.status, repo=args.repo, flat=bool(getattr(args, "flat", False)))
     return 0
 
 
 def cmd_show(args: argparse.Namespace) -> int:
     config, _ = load_config(args.config)
     board = build_board(config)
+
+    group = find_task_group(board, query=args.query)
     item = find_worktree(board, query=args.query)
+    q = args.query.strip().lower()
+
+    # If query looks like a feature name, prefer the task-group view.
+    feature_groups = [
+        g for g in board.tasks
+        if g.feature_key.lower() == q or g.id.lower() == q or g.title.lower() == q
+    ]
+    if group is None and len(feature_groups) == 1:
+        group = feature_groups[0]
+
+    prefer_group = False
+    if group is not None:
+        if item is None:
+            prefer_group = True
+        elif group.worktree_count > 1:
+            prefer_group = True
+        elif group.id.lower() == q or group.feature_key.lower() == q or group.title.lower() == q:
+            prefer_group = True
+        elif any(w.feature_guess.lower() == q for w in group.worktrees):
+            prefer_group = True
+
+    if prefer_group and group is not None:
+        if args.json:
+            print(json.dumps(group.to_dict(), ensure_ascii=False, indent=2))
+            return 0
+        _print_task_group(group)
+        return 0
+
     if item is None:
         matches = find_worktree_matches(board, query=args.query)
+        group_matches = [
+            g
+            for g in board.tasks
+            if q in (g.id + " " + g.title + " " + g.feature_key + " " + " ".join(g.repos)).lower()
+        ]
+        if group_matches and len(group_matches) > 1:
+            print(f"Query is ambiguous: {args.query}", file=sys.stderr)
+            for match in group_matches:
+                print(
+                    f"  - task {match.id} | {match.title} | repos={','.join(match.repos)}",
+                    file=sys.stderr,
+                )
+            return 1
         if matches:
             print(f"Query is ambiguous: {args.query}", file=sys.stderr)
             for match in matches:
                 print(f"  - {match.repo} | {match.branch} | {match.path}", file=sys.stderr)
             print("Use a more specific path/task id, e.g. sea-craft-next-home-ui", file=sys.stderr)
         else:
-            print(f"No worktree matched query: {args.query}", file=sys.stderr)
+            print(f"No task/worktree matched query: {args.query}", file=sys.stderr)
         return 1
     if args.json:
         print(json.dumps(item.to_dict(), ensure_ascii=False, indent=2))
@@ -260,13 +366,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_status = sub.add_parser("status", help="Show scanned worktrees and inferred task status")
+    p_status = sub.add_parser("status", help="Show tasks grouped by feature, with repos/branches/status")
     p_status.add_argument("--json", action="store_true")
     p_status.add_argument("--status", choices=VALID_STATUSES)
     p_status.add_argument("--repo")
+    p_status.add_argument("--flat", action="store_true", help="Show flat worktree list instead of task groups")
     p_status.set_defaults(func=cmd_status)
 
-    p_show = sub.add_parser("show", help="Show one worktree/task by query")
+    p_show = sub.add_parser("show", help="Show one task (preferred) or worktree by query")
     p_show.add_argument("query", help="branch, feature, path fragment, or task id")
     p_show.add_argument("--json", action="store_true")
     p_show.set_defaults(func=cmd_show)

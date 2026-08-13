@@ -6,6 +6,15 @@ from typing import Any, Optional
 
 VALID_STATUSES = ("active", "blocked", "review", "done", "stale", "unknown")
 
+STATUS_RANK = {
+    "blocked": 0,
+    "active": 1,
+    "review": 2,
+    "unknown": 3,
+    "stale": 4,
+    "done": 5,
+}
+
 
 @dataclass
 class ThreadMatch:
@@ -87,19 +96,64 @@ class WorktreeSnapshot:
 
 
 @dataclass
+class TaskGroup:
+    """A logical development task spanning one or more repos/worktrees."""
+
+    id: str
+    title: str
+    status: str
+    feature_key: str
+    worktrees: list[WorktreeSnapshot] = field(default_factory=list)
+    repos: list[str] = field(default_factory=list)
+    branches: list[str] = field(default_factory=list)
+    notes: str = ""
+    tags: list[str] = field(default_factory=list)
+    thread_matches: list[ThreadMatch] = field(default_factory=list)
+    dirty_count: int = 0
+    worktree_count: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "title": self.title,
+            "status": self.status,
+            "feature_key": self.feature_key,
+            "repos": self.repos,
+            "branches": self.branches,
+            "notes": self.notes,
+            "tags": self.tags,
+            "dirty_count": self.dirty_count,
+            "worktree_count": self.worktree_count,
+            "thread_matches": [m.to_dict() for m in self.thread_matches],
+            "worktrees": [w.to_dict() for w in self.worktrees],
+        }
+
+
+@dataclass
 class BoardSnapshot:
     generated_at: str
     scan_roots: list[str]
     worktrees: list[WorktreeSnapshot]
-    registry_path: str
-    codex_enabled: bool
+    tasks: list[TaskGroup] = field(default_factory=list)
+    registry_path: str = ""
+    codex_enabled: bool = False
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
+        task_summary = {
+            "tasks": len(self.tasks),
+            "task_active": sum(1 for t in self.tasks if t.status == "active"),
+            "task_blocked": sum(1 for t in self.tasks if t.status == "blocked"),
+            "task_review": sum(1 for t in self.tasks if t.status == "review"),
+            "task_done": sum(1 for t in self.tasks if t.status == "done"),
+            "task_stale": sum(1 for t in self.tasks if t.status == "stale"),
+            "task_unknown": sum(1 for t in self.tasks if t.status == "unknown"),
+        }
         return {
             "generated_at": self.generated_at,
             "scan_roots": self.scan_roots,
             "worktrees": [w.to_dict() for w in self.worktrees],
+            "tasks": [t.to_dict() for t in self.tasks],
             "registry_path": self.registry_path,
             "codex_enabled": self.codex_enabled,
             "warnings": self.warnings,
@@ -114,5 +168,6 @@ class BoardSnapshot:
                 "review": sum(1 for w in self.worktrees if w.inferred_status == "review"),
                 "done": sum(1 for w in self.worktrees if w.inferred_status == "done"),
                 "stale": sum(1 for w in self.worktrees if w.inferred_status == "stale"),
+                **task_summary,
             },
         }

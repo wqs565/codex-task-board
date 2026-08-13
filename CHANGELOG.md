@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 - 2026-08-13
+### Changed
+- Task-first grouping: one task card shows all related repos/branches/status
+- CLI `ctb status` now groups by feature task instead of flat worktrees
+- `ctb show home-ui` shows multi-repo task view
+- Web dashboard redesigned around tasks
+
+
 All notable changes to this project will be documented in this file.
 
 ## 0.1.0 — 2026-08-13
