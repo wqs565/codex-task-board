@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Codex Task Board</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div>
+        <h1>Codex Task Board</h1>
+        <p class="subtitle">Local multi-worktree / multi-branch / multi-agent visibility</p>
+      </div>
+      <div class="header-actions">
+        <button id="refreshBtn" class="btn">Refresh</button>
+        <span id="generatedAt" class="muted"></span>
+      </div>
+    </header>
+
+    <section class="summary" id="summary"></section>
+
+    <section class="filters">
+      <input id="search" type="search" placeholder="Search repo / branch / path / task..." />
+      <select id="statusFilter">
+        <option value="">All statuses</option>
+        <option value="active">active</option>
+        <option value="blocked">blocked</option>
+        <option value="review">review</option>
+        <option value="done">done</option>
+        <option value="stale">stale</option>
+        <option value="unknown">unknown</option>
+      </select>
+      <select id="repoFilter">
+        <option value="">All repos</option>
+      </select>
+      <label class="check">
+        <input id="dirtyOnly" type="checkbox" />
+        Dirty only
+      </label>
+    </section>
+
+    <section id="warnings" class="warnings"></section>
+    <section id="cards" class="cards"></section>
+  </div>
+
+  <dialog id="editDialog">
+    <form method="dialog" id="editForm" class="dialog-form">
+      <h2>Edit Task</h2>
+      <input type="hidden" id="editPath" />
+      <label>Task ID <input id="editId" required /></label>
+      <label>Title <input id="editTitle" required /></label>
+      <label>Repo <input id="editRepo" /></label>
+      <label>Branch <input id="editBranch" /></label>
+      <label>Status
+        <select id="editStatus">
+          <option>active</option>
+          <option>blocked</option>
+          <option>review</option>
+          <option>done</option>
+          <option>stale</option>
+          <option>unknown</option>
+        </select>
+      </label>
+      <label>Thread ID <input id="editThreadId" placeholder="optional Codex thread id" /></label>
+      <label>Notes <textarea id="editNotes" rows="3"></textarea></label>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-secondary">Cancel</button>
+        <button id="saveBtn" value="default" class="btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

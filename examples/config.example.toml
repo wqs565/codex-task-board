@@ -1,0 +1,37 @@
+# Example configuration for Codex Task Board
+# Copy to one of:
+#   ./codex-task-board.toml
+#   ~/.config/codex-task-board/config.toml
+#   ~/.codex/task-board.toml
+
+scan_roots = [
+  "~/code",
+  # "~/code/seaflow/worktrees",
+]
+
+# false = only linked worktrees / folders under worktrees/.worktrees/wt
+# true  = also include primary repository checkouts
+include_main_worktrees = false
+
+enable_codex = true
+codex_state_db = "~/.codex/state_5.sqlite"
+
+registry_path = "~/.codex/task-board.json"
+stale_after_days = 14
+
+host = "127.0.0.1"
+port = 8765
+
+path_globs = [
+  "**/worktrees/*",
+  "**/.worktrees/*",
+  "**/wt/*",
+]
+
+ignore_path_substrings = [
+  "/node_modules/",
+  "/.venv/",
+  "/venv/",
+  "/dist/",
+  "/build/",
+]

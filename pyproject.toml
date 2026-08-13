@@ -1,0 +1,75 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "codex-task-board"
+version = "0.1.0"
+description = "Local dashboard and CLI for multi-worktree, multi-branch, multi-agent task visibility"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+  { name = "Codex Task Board Contributors" }
+]
+keywords = [
+  "codex",
+  "git",
+  "worktree",
+  "dashboard",
+  "cli",
+  "developer-tools",
+  "agent",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Environment :: Web Environment",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Version Control :: Git",
+]
+dependencies = [
+  "tomli>=2.0.1; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/YOUR_GITHUB_USERNAME/codex-task-board"
+Issues = "https://github.com/YOUR_GITHUB_USERNAME/codex-task-board/issues"
+Documentation = "https://github.com/YOUR_GITHUB_USERNAME/codex-task-board#readme"
+Changelog = "https://github.com/YOUR_GITHUB_USERNAME/codex-task-board/blob/main/CHANGELOG.md"
+
+[project.scripts]
+codex-task-board = "codex_task_board.cli:main"
+ctb = "codex_task_board.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/codex_task_board"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/codex_task_board",
+  "docs",
+  "examples",
+  "skill",
+  "README.md",
+  "README.zh-CN.md",
+  "LICENSE",
+  "CHANGELOG.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
