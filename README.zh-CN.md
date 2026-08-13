@@ -1,22 +1,103 @@
 # Codex Task Board
 
-面向「多 Agent 并发 + 多 git worktree + 多分支」开发场景的**本地 CLI + 网页看板**。
+**别再把多 Agent、多 worktree 的开发现场搞丢了。**
 
-如果你经常这样工作：
-
-- 一个功能一个 worktree
-- 同时推进多条分支
-- 同时开多个 Codex 对话线程
-
-就很容易迷失：
+当你用 Codex / 编程 Agent 同时推进多个分支、多个 worktree 时，真正耗神的往往不是写代码，而是：
 
 > 这个功能在哪个分支？  
 > worktree 目录在哪？  
-> 现在是脏工作区、过期、阻塞，还是可提审？
+> 现在是脏工作区、过期、阻塞，还是可提审？  
+> 对应的是哪个对话线程？
 
-**Codex Task Board** 帮你在本地把这张地图重新画出来。
+**Codex Task Board** 是一个本地优先的 CLI + 网页看板，几秒帮你重建这张地图。
+
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-green.svg)
+![Local-first](https://img.shields.io/badge/local--first-yes-brightgreen.svg)
+![Open Source](https://img.shields.io/badge/open%20source-GitHub-black.svg)
 
 > English docs: [README.md](./README.md)
+
+---
+
+## 为什么需要它
+
+现在的 AI 编程日常经常是这样：
+
+| 功能 | 分支 | Worktree | 对话线程 |
+|---|---|---|---|
+| 首页改版 | `home-ui` | `.../worktrees/sea-craft-next-home-ui` | Codex 线程 A |
+| 会员积分 UI | `credit-membership-ui` | `.../worktrees/...-credit-membership-ui` | Codex 线程 B |
+| 水印下载统一 | `feat/watermark-unified-download` | `.../worktrees/...-watermark-...` | Codex 线程 C |
+
+没有看板时，每天都在重新“找现场”。
+
+Codex Task Board 在本地给你一张总览：
+
+- worktree
+- 分支
+- dirty / ahead-behind
+- 自动推断或手动任务状态
+- 可选 Codex 线程匹配
+
+不需要云账号，不上传代码，数据只留本机。
+
+---
+
+## 演示（终端）
+
+```text
+$ ctb status
+STATUS    REPO                     BRANCH                       DIRTY   A/B     PATH
+------------------------------------------------------------------------------------------------------------------------
+active    sea-craft-next           home-ui                      -       -/-     /.../worktrees/sea-craft-next-home-ui
+active    sea-craft-next-cn        credit-membership-ui         11      -/-     /.../worktrees/...-credit-membership-ui
+unknown   ai-video-api             feat/watermark-unified-downl -       -/19    /.../worktrees/...-watermark-...
+active    ai-video-manager         feat/home-ui                 -       -/-     /.../worktrees/ai-video-manager-feat-home-ui
+------------------------------------------------------------------------------------------------------------------------
+summary: total=12 dirty=4 active=7 review=0 blocked=0 done=0 stale=0 threads=on
+```
+
+```text
+$ ctb show sea-craft-next-home-ui
+path:        /.../worktrees/sea-craft-next-home-ui
+repo:        sea-craft-next
+branch:      home-ui
+status:      active
+dirty:       False (0 files)
+upstream:    origin/home-ui
+task:
+  id:        sea-craft-next-home-ui
+  title:     首页改版
+  status:    active
+thread matches:
+  - 019fe0d2-...  score=10.5  home-ui 分支准备...
+```
+
+网页：
+
+```bash
+ctb serve
+# 打开 http://127.0.0.1:8765
+```
+
+---
+
+## 适合谁？
+
+**很适合：**
+- 同时维护很多 git worktree
+- 多功能分支并行开发
+- 重度使用 Codex / 其他 coding agent
+- 经常忘“这个功能在哪”
+
+**不太需要：**
+- 永远只在一个分支上开发
+- 不用 worktree
+- 只想要云端项目管理工具
+
+人负责看全局和做决策。  
+AI 可以通过 CLI / skill 快速查询和更新状态。
 
 ---
 
@@ -24,14 +105,14 @@
 
 - 扫描可配置目录下的 git worktree
 - 展示分支 / 脏文件数 / ahead-behind / 最近提交
-- 推断状态：`active`、`review`、`stale`、`unknown`（也可手动标记 `blocked` / `done`）
+- 推断状态：`active`、`review`、`stale`、`unknown`
+- 手动标记：`blocked`、`done`、备注、标签
 - 可选读取本机 Codex `state_*.sqlite` 做线程匹配
-- 本地任务注册表：备注、标签、thread 关联
-- 终端 CLI（`ctb` / `codex-task-board`）
+- 本地任务注册表（JSON）
+- 终端 CLI（`ctb`）
 - 本地网页看板（`ctb serve`）
 - 可选 Codex skill
-
-不需要云账号，不上传代码，数据只留在本机。
+- 中英文文档
 
 ---
 
@@ -40,14 +121,14 @@
 ### 1) 安装
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/codex-task-board.git
+git clone https://github.com/wqs565/codex-task-board.git
 cd codex-task-board
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e .
 ```
 
-### 2) 初始化配置
+### 2) 配置
 
 ```bash
 ctb init-config
@@ -59,48 +140,22 @@ ctb init-config
 ```toml
 scan_roots = [
   "~/code",
-  "~/code/seaflow/worktrees",
+  "~/code/my-monorepo/worktrees",
 ]
 ```
 
-### 3) 查看状态
+### 3) 使用
 
 ```bash
 ctb status
 ctb show home-ui
-ctb json --pretty
-```
-
-### 4) 打开网页看板
-
-```bash
+ctb register home-ui --title "首页改版" --status active
 ctb serve
-# 浏览器打开 http://127.0.0.1:8765
 ```
 
 ---
 
-## 它解决什么问题
-
-以前：
-
-- 一个仓库
-- 一个分支
-- 一个 IDE 窗口
-
-现在更常见的是：
-
-| 功能 | 分支 | Worktree | 对话线程 |
-|---|---|---|---|
-| 首页改版 | `home-ui` | `.../worktrees/sea-craft-next-home-ui` | Codex 线程 A |
-| 会员积分 UI | `credit-membership-ui` | `.../worktrees/...-credit-membership-ui` | Codex 线程 B |
-| 水印下载统一 | `feat/watermark-unified-download` | `.../worktrees/...-watermark-...` | Codex 线程 C |
-
-没有统一看板时，每天都在重新“找现场”。
-
----
-
-## CLI 命令
+## CLI 速查
 
 | 命令 | 作用 |
 |---|---|
@@ -144,7 +199,9 @@ ctb serve --host 127.0.0.1 --port 8765
 - 搜索 / 状态 / 仓库筛选
 - 仅看脏工作区
 - 复制路径 / 复制 `cd`
-- 编辑任务元数据（状态、备注、thread id）
+- 编辑任务元数据
+
+默认只监听本机。当前没有鉴权，请保持本地使用。
 
 ---
 
@@ -158,9 +215,7 @@ ctb serve --host 127.0.0.1 --port 8765
 4. `~/.config/codex-task-board/config.toml`
 5. `~/.codex/task-board.toml`
 
-完整示例见：[`examples/config.example.toml`](./examples/config.example.toml)
-
-### 关键字段
+完整示例：[`examples/config.example.toml`](./examples/config.example.toml)
 
 | 字段 | 含义 |
 |---|---|
@@ -182,9 +237,7 @@ ctb serve --host 127.0.0.1 --port 8765
 
 ## 任务注册表
 
-默认写入 `~/.codex/task-board.json`。
-
-它保存你真正关心的“语义层”信息：
+默认写入 `~/.codex/task-board.json`，保存语义层信息：
 
 - 稳定任务 ID
 - 标题 / 备注 / 标签
@@ -198,24 +251,18 @@ ctb serve --host 127.0.0.1 --port 8765
 
 ## 可选：安装 Codex skill
 
-仓库内置：
-
-```text
-skill/codex-task-board/SKILL.md
-```
-
-安装：
-
 ```bash
 mkdir -p ~/.codex/skills
 cp -R skill/codex-task-board ~/.codex/skills/
 ```
 
-之后可以直接让 Codex：
+之后可以直接问 Codex：
 
-- “现在有哪些 active worktree？”
-- “home-ui 在哪个目录？”
-- “把 credit-membership-ui 标成 review”
+- “总结我现在 active 的 worktree”
+- “会员积分 UI 的目录在哪？”
+- “把水印下载任务标成 blocked”
+
+skill 源文件：[`skill/codex-task-board/SKILL.md`](./skill/codex-task-board/SKILL.md)
 
 ---
 
@@ -236,13 +283,14 @@ cp -R skill/codex-task-board ~/.codex/skills/
   - [Security & privacy](./docs/en/security.md)
   - [Contributing](./docs/en/contributing.md)
   - [FAQ](./docs/en/faq.md)
+  - [Publishing to GitHub](./docs/en/publishing.md)
 
 ---
 
 ## 安全模型
 
 - 纯本地运行
-- 只读取 git 元数据 + 可选 Codex 本地数据库
+- 读取 git 元数据 + 可选 Codex 本地数据库
 - 不要求上传源码
 - 不会自动删除分支 / worktree
 - Web 默认只监听 `127.0.0.1`
@@ -270,26 +318,29 @@ python -m codex_task_board.cli status
 - [x] 任务注册表
 - [x] 可选 Codex 线程匹配
 - [x] Codex skill
+- [x] 中英文文档
 - [ ] 一键打开编辑器 / 终端配置
 - [ ] 对 `done` worktree 的安全清理向导
 - [ ] 其他 Agent 工具适配
-- [ ] Homebrew / pipx 安装体验优化
+- [ ] 安装体验优化（pipx / Homebrew 文档）
 
 ---
 
 ## 反馈与贡献
 
-这个仓库就是为了公开到 GitHub、接受 issue 而设计的。
+欢迎 issue 和 PR。
 
-提 issue 时建议附上：
+提 bug 时建议附上：
 
-1. 操作系统
-2. Python 版本
-3. `ctb status` 输出（可打码）
-4. 配置片段（可打码）
+1. 操作系统 + Python 版本
+2. 安装方式
+3. 打码后的配置片段
+4. 命令 + 期望/实际行为
 5. 是否开启了 Codex 匹配
 
-PR 欢迎，见 [贡献指南](./docs/zh/contributing.md)。
+详见 [贡献指南](./docs/zh/contributing.md)。
+
+如果它帮你少问了一次“这个功能到底在哪个分支”，欢迎 star，也欢迎分享给其他多 Agent 开发者。
 
 ---
 

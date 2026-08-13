@@ -46,10 +46,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/YOUR_GITHUB_USERNAME/codex-task-board"
-Issues = "https://github.com/YOUR_GITHUB_USERNAME/codex-task-board/issues"
-Documentation = "https://github.com/YOUR_GITHUB_USERNAME/codex-task-board#readme"
-Changelog = "https://github.com/YOUR_GITHUB_USERNAME/codex-task-board/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/wqs565/codex-task-board"
+Issues = "https://github.com/wqs565/codex-task-board/issues"
+Documentation = "https://github.com/wqs565/codex-task-board#readme"
+Changelog = "https://github.com/wqs565/codex-task-board/blob/main/CHANGELOG.md"
 
 [project.scripts]
 codex-task-board = "codex_task_board.cli:main"

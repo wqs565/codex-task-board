@@ -5,7 +5,7 @@
 ## 开发环境
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/codex-task-board.git
+git clone https://github.com/wqs565/codex-task-board.git
 cd codex-task-board
 python3 -m venv .venv
 source .venv/bin/activate

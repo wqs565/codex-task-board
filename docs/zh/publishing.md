@@ -15,7 +15,7 @@
 cd /path/to/codex-task-board
 git add .
 git commit -m "feat: initial public release of codex-task-board"
-git remote add origin git@github.com:YOUR_GITHUB_USERNAME/codex-task-board.git
+git remote add origin git@github.com:wqs565/codex-task-board.git
 git push -u origin main
 ```
 
@@ -24,7 +24,7 @@ git push -u origin main
 全局搜索：
 
 ```text
-YOUR_GITHUB_USERNAME
+wqs565
 ```
 
 并更新：
